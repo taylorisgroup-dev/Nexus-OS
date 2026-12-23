@@ -30,6 +30,18 @@ const aiLimiter = rateLimit({
 
 app.use('/api/', apiLimiter);
 
+// Production safety gate: these routes currently have no Firebase ID-token
+// verification or server-side tenant/role resolution. Keep the public demo
+// endpoints unavailable until authenticated authorization is implemented.
+if (process.env.NODE_ENV === 'production') {
+  app.use('/api/', (_req: Request, res: Response) => {
+    res.status(503).json({
+      error: 'NEXUS_OS_API_NOT_READY',
+      message: 'API disabled until server-side Firebase authentication and authorization are configured.',
+    });
+  });
+}
+
 // 2. Client Gemini
 const ai = new GoogleGenAI({});
 
