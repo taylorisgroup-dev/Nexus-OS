@@ -15,6 +15,16 @@ export const isSupabaseConfigured = Boolean(
   !supabaseUrl.includes('placeholder')
 );
 
+const isProductionBuild = import.meta.env.PROD;
+
+// Production must never silently fall back to browser-local storage: that store
+// is per-browser, not shared, and does not enforce server-side authorization.
+if (isProductionBuild && !isSupabaseConfigured) {
+  throw new Error(
+    '[NEXUS OS] Supabase is required in production. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY; local storage fallback is disabled.'
+  );
+}
+
 let supabaseInstance: SupabaseClient | null = null;
 
 if (isSupabaseConfigured) {
@@ -27,7 +37,10 @@ if (isSupabaseConfigured) {
     });
     console.info('[NEXUS OS] Supabase client initialized successfully.');
   } catch (err) {
-    console.warn('[NEXUS OS] Failed to initialize Supabase client:', err);
+    console.error('[NEXUS OS] Failed to initialize Supabase client:', err);
+    if (isProductionBuild) {
+      throw new Error('[NEXUS OS] Supabase initialization failed in production; refusing insecure local fallback.');
+    }
     supabaseInstance = null;
   }
 } else {
